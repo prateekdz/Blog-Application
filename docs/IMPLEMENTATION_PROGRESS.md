@@ -36,6 +36,8 @@ Updated: 2026-12-24
 ## Failed checks
 
 - Initial AWS `sts get-caller-identity`: `SignatureDoesNotMatch`.
+- Terraform plan attempt: AWS STS returned `SignatureDoesNotMatch` for active access key `AKIARI75FXKZGTJ6GN3Z`.
+- Windows time service is stopped; this can affect AWS request signing, but credentials must first be replaced with a valid matching key pair.
 - Initial Docker validation: Docker daemon unavailable.
 - Initial backend `npm ci`: missing lockfile; resolved with `npm install`, and a lockfile was generated.
 - Initial frontend lint: missing ESLint configuration; configuration was added.
@@ -43,7 +45,7 @@ Updated: 2026-12-24
 
 ## Next execution step
 
-1. Start Docker Desktop and verify the daemon.
-2. Replace AWS credentials and verify `aws sts get-caller-identity`.
+1. Replace the AWS credentials in `~/.aws/credentials` with a valid matching key pair.
+2. Verify `aws sts get-caller-identity`.
 3. Run Terraform format, init, validate, and plan.
 4. Obtain infrastructure approval before Terraform apply.
