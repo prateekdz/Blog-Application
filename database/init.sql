@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS comments (
 
 -- Seed a demo author (password: Passw0rd!23 -- change in real deployments)
 INSERT INTO users (name, email, password_hash)
-VALUES ('Ada Editorial', 'editor@blogapp.dev', '$2a$10$YQwq0nY2vJ2E3d1s9m5FUeE3n7x8y9wYqk8f2e1r6t5u4i3o2p1q2')
+VALUES ('Ada Editorial', 'editor@blogapp.dev', '$2a$10$jwB36xZ3VWF50.pO95nuQedAsXO/JF90yDEbseENW..GbPdNM1OkC')
 ON DUPLICATE KEY UPDATE name = VALUES(name);
 
 INSERT INTO posts (title, slug, body, excerpt, tag, read_minutes, author_id)

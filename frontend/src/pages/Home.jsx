@@ -11,7 +11,6 @@ export default function Home() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setLoading(true);
     api
       .listPosts(tag === 'all' ? {} : { tag })
       .then((res) => setPosts(res.data))
@@ -56,7 +55,10 @@ export default function Home() {
               <button
                 key={t}
                 className={`tag-pill ${tag === t ? 'active' : ''}`}
-                onClick={() => setTag(t)}
+                onClick={() => {
+                  setLoading(true);
+                  setTag(t);
+                }}
               >
                 {t}
               </button>
@@ -64,7 +66,7 @@ export default function Home() {
           </div>
         </div>
 
-        {error && <div className="state-msg">Couldn't reach the API — {error}</div>}
+        {error && <div className="state-msg">Couldn&apos;t reach the API — {error}</div>}
 
         {loading ? (
           <div className="post-grid">
