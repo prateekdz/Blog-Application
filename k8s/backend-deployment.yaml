@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: backend
-          image: <ECR_REGISTRY>/blogapp-backend:IMAGE_TAG
+          image: 088040913586.dkr.ecr.ap-south-1.amazonaws.com/blogapp-backend:d94ca8ff7b9f03e07f769dc9132f70bda8df3470
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000

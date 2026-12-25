@@ -11,6 +11,8 @@
 - `/healthz`, `/readyz`, `/api/posts`, login, registration, and frontend proxy verified
 - MySQL persistence record retained after container recreation
 - Genuine frontend screenshot captured
+- ECR immutable commit-SHA images published and successfully pulled by EKS nodes
+- EKS nodes were Ready and the MySQL PVC bound to a 20Gi gp3 EBS volume
 
 ## Blocked
 
@@ -19,5 +21,7 @@
 - Live EKS deployment unavailable
 - Jenkins/SonarQube external services unavailable
 - Live monitoring and screenshot evidence unavailable
+
+The EKS application rollout was attempted but is not healthy. Frontend pods entered CrashLoopBackOff; backend readiness returned 503 while the MySQL pod was starting. The cluster metrics API is missing and the Ingress has no address. Current investigation is blocked by expired AWS temporary credentials and EKS endpoint DNS failure.
 
 AWS infrastructure was not created or claimed.

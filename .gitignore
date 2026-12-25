@@ -9,6 +9,7 @@ build/
 *.tfstate.*
 *.tfplan
 *.plan
+tfplan
 *.pem
 *.key
 credentials*
