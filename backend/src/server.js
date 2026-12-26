@@ -34,7 +34,7 @@ app.use((req, res, next) => {
 
 // --- Middleware ---
 app.use(helmet());
-app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+app.use(cors({ origin: process.env.CORS_ORIGIN || false }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('combined'));
 app.use(
@@ -73,7 +73,13 @@ app.use((err, _req, res, _next) => {
 app.use((_req, res) => res.status(404).json({ error: 'Route not found' }));
 
 if (require.main === module) {
-  app.listen(PORT, () => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET must be set before starting the API');
+  }
+  if (!process.env.DB_PASSWORD) {
+    throw new Error('DB_PASSWORD must be set before starting the API');
+  }
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`Blog API listening on port ${PORT}`);
   });
 }

@@ -1,0 +1,12 @@
+﻿AWS CLI read-only verification (not an AWS Console screenshot)
+Profile: project04
+Command: aws sts get-caller-identity --query Account --output text
+Account: 088040913586
+Command: aws configure get region --profile project04
+Region: ap-south-1
+Command: aws eks describe-cluster --name blogapp-eks --region ap-south-1 --query cluster.status --output text
+Cluster status: ACTIVE
+Command: aws eks describe-nodegroup --cluster-name blogapp-eks --nodegroup-name default --region ap-south-1 --query nodegroup.status --output text
+Default node group status: ACTIVE
+Command: aws ecr describe-repositories --region ap-south-1 --query repositories[].repositoryName --output text
+ECR repositories: blogapp-frontend	blogapp-backend

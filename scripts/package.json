@@ -1,0 +1,12 @@
+{
+  "name": "blogreact-evidence-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node capture-evidence.mjs",
+    "validate": "node validate-evidence.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

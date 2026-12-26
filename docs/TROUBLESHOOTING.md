@@ -14,4 +14,4 @@ Check `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`. Inspect MyS
 
 ## Kubernetes validation
 
-Use `kubectl kustomize k8s/` locally. Server-side dry-run requires API access.
+Use `kubectl kustomize kubernetes/` locally. Server-side dry-run requires API access.

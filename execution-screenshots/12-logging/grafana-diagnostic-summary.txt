@@ -1,0 +1,10 @@
+Grafana diagnostics (selected actual log fields; long SQL and URL values omitted)
+Source: kubectl logs from the Grafana pod; timestamps are UTC.
+Latest SQLite busy/lock event: 2026-12-25T14:06:25.742341307Z error dashboard-service | Failed to execute k8s dashboard cleanup | [sqlstore.max-retries-reached] retry 1: database is locked (5) (SQLITE_BUSY)
+Dashboard/resource request timeout: 2026-12-25T14:05:40.715530196Z error grafana | cleaning up inactive secure values | fetching inactive secure values that need to be cleaned up: acquiring leases for inactive secure values: listing lease candidates: context deadline exceeded
+Grafana login request returning 500: 2026-12-25T14:05:01.799909546Z error context | Request Completed | unexpected error type [*sqlite.Error]: database is locked (5) (SQLITE_BUSY)
+Admin password rejected by Grafana: 2026-12-25T14:02:05.300156864Z info context | Request Completed | failed to authenticate identity: [password-auth.invalid] invalid password
+
+Additional read-only checks:
+- Grafana pod was 3/3 Running with zero restarts at the last pod sample; readiness timeouts and HTTP 503/500 responses were intermittent.
+- The local password file matches the Kubernetes grafana-admin Secret, but Grafana logged an invalid-password response. Secret values are not included.

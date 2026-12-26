@@ -38,9 +38,9 @@ CREATE TABLE IF NOT EXISTS comments (
   FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Seed a demo author (password: Passw0rd!23 -- change in real deployments)
+-- The seeded editorial account uses a one-time random password hash; no demo password is shared.
 INSERT INTO users (name, email, password_hash)
-VALUES ('Ada Editorial', 'editor@blogapp.dev', '$2a$10$jwB36xZ3VWF50.pO95nuQedAsXO/JF90yDEbseENW..GbPdNM1OkC')
+VALUES ('Ada Editorial', 'editor@blogapp.dev', '$2a$10$qrZAzNFPqwdEVLrCCSvDJeN8L8N7tnc44Csb6Qkvj8yzTcdbrX48i')
 ON DUPLICATE KEY UPDATE name = VALUES(name);
 
 INSERT INTO posts (title, slug, body, excerpt, tag, read_minutes, author_id)
