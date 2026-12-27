@@ -60,19 +60,11 @@ pipeline {
           withSonarQubeEnv('sonarqube-server') {
             sh '''
               cd frontend
-              sonar-scanner \
-                -Dproject.settings=../sonar.frontend.properties \
-                -Dsonar.token=$SONAR_TOKEN \
-                -Dsonar.host.url=$SONAR_HOST_URL \
-                -Dsonar.nodejs.executable="$(command -v node)"
+              sonar-scanner -Dproject.settings=../sonar.frontend.properties -Dsonar.token=$SONAR_TOKEN -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.nodejs.executable="$(command -v node)"
             '''
             sh '''
               cd backend
-              sonar-scanner \
-                -Dproject.settings=../sonar.backend.properties \
-                -Dsonar.token=$SONAR_TOKEN \
-                -Dsonar.host.url=$SONAR_HOST_URL \
-                -Dsonar.nodejs.executable="$(command -v node)"
+              sonar-scanner -Dproject.settings=../sonar.backend.properties -Dsonar.token=$SONAR_TOKEN -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.nodejs.executable="$(command -v node)"
             '''
           }
         }
@@ -114,11 +106,11 @@ pipeline {
 
           trivy_cache_dir="${JENKINS_HOME:-/var/lib/jenkins}/.cache/trivy"
           mkdir -p "$trivy_cache_dir"
-          find "$trivy_cache_dir" -type f \( -name '*.tmp' -o -name '*.part' \) -delete
+          find "$trivy_cache_dir" -type f -name '*.tmp' -delete
+          find "$trivy_cache_dir" -type f -name '*.part' -delete
 
           du -sh "$trivy_cache_dir" 2>/dev/null || true
-          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy image --download-db-only \
-            --timeout 15m --db-repository "$TRIVY_DB_REPOSITORY"
+          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy image --download-db-only --timeout 15m --db-repository "$TRIVY_DB_REPOSITORY"
         '''
       }
     }
@@ -127,9 +119,7 @@ pipeline {
         sh '''
           set -eu
           trivy_cache_dir="${JENKINS_HOME:-/var/lib/jenkins}/.cache/trivy"
-          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy fs \
-            --skip-db-update --timeout 15m --severity HIGH,CRITICAL --exit-code 1 \
-            --format json -o scan-results/fs.json .
+          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy fs --skip-db-update --timeout 15m --severity HIGH,CRITICAL --exit-code 1 --format json -o scan-results/fs.json .
         '''
       }
     }
@@ -144,12 +134,8 @@ pipeline {
         sh '''
           set -eu
           trivy_cache_dir="${JENKINS_HOME:-/var/lib/jenkins}/.cache/trivy"
-          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy image \
-            --skip-db-update --timeout 15m --severity HIGH,CRITICAL --exit-code 1 \
-            --format json -o scan-results/backend.json "blogapp-backend:${IMAGE_TAG}"
-          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy image \
-            --skip-db-update --timeout 15m --severity HIGH,CRITICAL --exit-code 1 \
-            --format json -o scan-results/frontend.json "blogapp-frontend:${IMAGE_TAG}"
+          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy image --skip-db-update --timeout 15m --severity HIGH,CRITICAL --exit-code 1 --format json -o scan-results/backend.json "blogapp-backend:${IMAGE_TAG}"
+          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy image --skip-db-update --timeout 15m --severity HIGH,CRITICAL --exit-code 1 --format json -o scan-results/frontend.json "blogapp-frontend:${IMAGE_TAG}"
         '''
       }
     }
