@@ -1,5 +1,5 @@
 resource "aws_ecr_repository" "frontend" {
-  name                 = "blogapp-frontend"
+  name                 = "blog-frontend"
   image_tag_mutability = "IMMUTABLE"
   encryption_configuration {
     encryption_type = "AES256"
@@ -10,7 +10,7 @@ resource "aws_ecr_repository" "frontend" {
 }
 
 resource "aws_ecr_repository" "backend" {
-  name                 = "blogapp-backend"
+  name                 = "blog-backend"
   image_tag_mutability = "IMMUTABLE"
   encryption_configuration {
     encryption_type = "AES256"

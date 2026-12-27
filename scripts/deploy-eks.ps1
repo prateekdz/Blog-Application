@@ -69,11 +69,11 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw 'Unable to verify AWS credentials.'
     }
-    if ($account -ne '088040913586') {
+    if ($account -ne '035261964240') {
         throw "Refusing to deploy to unexpected AWS account $account."
     }
 
-    foreach ($repository in @('blogapp-backend', 'blogapp-frontend')) {
+    foreach ($repository in @('blog-backend', 'blog-frontend')) {
         $imageDigest = aws ecr describe-images `
             --repository-name $repository `
             --image-ids "imageTag=$ImageTag" `
@@ -121,15 +121,15 @@ try {
     }
 
     $registry = "$account.dkr.ecr.$AwsRegion.amazonaws.com"
-    $backendImage = "$registry/blogapp-backend`:$ImageTag"
-    $frontendImage = "$registry/blogapp-frontend`:$ImageTag"
+    $backendImage = "$registry/blog-backend`:$ImageTag"
+    $frontendImage = "$registry/blog-frontend`:$ImageTag"
     $rendered = kubectl kustomize $kustomizationPath
     if ($LASTEXITCODE -ne 0) {
         throw 'Kustomize failed to render the Kubernetes manifests.'
     }
     $rendered = $rendered -join [Environment]::NewLine
-    $rendered = $rendered.Replace('<ECR_REGISTRY>/blogapp-backend:IMAGE_TAG', $backendImage)
-    $rendered = $rendered.Replace('<ECR_REGISTRY>/blogapp-frontend:IMAGE_TAG', $frontendImage)
+    $rendered = $rendered.Replace('<ECR_REGISTRY>/blog-backend:IMAGE_TAG', $backendImage)
+    $rendered = $rendered.Replace('<ECR_REGISTRY>/blog-frontend:IMAGE_TAG', $frontendImage)
     $rendered | kubectl apply -f -
     if ($LASTEXITCODE -ne 0) {
         throw 'Failed to apply the Kubernetes workloads.'

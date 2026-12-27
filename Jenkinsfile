@@ -9,9 +9,9 @@ pipeline {
   }
   environment {
     AWS_REGION = 'ap-south-1'
-    AWS_ACCOUNT_ID = '088040913586'
-    ECR_REPOSITORY_FRONTEND = 'blogapp-frontend'
-    ECR_REPOSITORY_BACKEND = 'blogapp-backend'
+    AWS_ACCOUNT_ID = '035261964240'
+    ECR_REPOSITORY_FRONTEND = 'blog-frontend'
+    ECR_REPOSITORY_BACKEND = 'blog-backend'
     CLUSTER_NAME = "${params.EKS_CLUSTER}"
     NAMESPACE = 'blogapp'
     TRIVY_DB_REPOSITORY = 'ghcr.io/aquasecurity/trivy-db:2'

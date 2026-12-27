@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: frontend
-          image: 088040913586.dkr.ecr.ap-south-1.amazonaws.com/blogapp-frontend:v1
+          image: 035261964240.dkr.ecr.ap-south-1.amazonaws.com/blog-frontend:v1
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
