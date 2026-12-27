@@ -1,7 +1,7 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: frontend
+  name: frontend-hpa
   namespace: blogapp
 spec:
   scaleTargetRef:
@@ -9,7 +9,7 @@ spec:
     kind: Deployment
     name: frontend
   minReplicas: 3
-  maxReplicas: 10
+  maxReplicas: 5
   metrics:
     - type: Resource
       resource:

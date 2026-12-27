@@ -1,5 +1,8 @@
 pipeline {
   agent any
+  parameters {
+    choice(name: 'EKS_CLUSTER', choices: ['blogapp-eks', 'blogapp-eks-cluster'], description: 'Target EKS cluster')
+  }
   options {
     timestamps()
     disableConcurrentBuilds()
@@ -9,8 +12,9 @@ pipeline {
     AWS_ACCOUNT_ID = '088040913586'
     ECR_REPOSITORY_FRONTEND = 'blogapp-frontend'
     ECR_REPOSITORY_BACKEND = 'blogapp-backend'
-    CLUSTER_NAME = 'blogapp-eks'
+    CLUSTER_NAME = "${params.EKS_CLUSTER}"
     NAMESPACE = 'blogapp'
+    TRIVY_DB_REPOSITORY = 'ghcr.io/aquasecurity/trivy-db:2'
   }
   stages {
     stage('Checkout') {
@@ -25,13 +29,25 @@ pipeline {
     }
     stage('Environment Validation') {
       steps {
-        sh 'node --version && npm --version && docker version && trivy --version && kubectl version --client'
+        sh '''
+          set -eu
+          node --version
+          node_major=$(node -p "process.versions.node.split('.')[0]")
+          [ "$node_major" -ge 20 ] || {
+            echo "Node.js 20 or newer is required for this frontend toolchain and Sonar analysis" >&2
+            exit 1
+          }
+          npm --version
+          docker version
+          trivy --version
+          kubectl version --client
+        '''
       }
     }
     stage('Install Dependencies') {
       parallel {
         stage('Frontend') {
-          steps { dir('frontend') { sh 'npm ci && npm run lint && npm run build' } }
+          steps { dir('frontend') { sh 'npm ci && npm run lint && npm test -- --coverage && npm run build' } }
         }
         stage('Backend') {
           steps { dir('backend') { sh 'npm ci && npm run lint && npm run test:ci' } }
@@ -42,7 +58,22 @@ pipeline {
       steps {
         withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
           withSonarQubeEnv('sonarqube-server') {
-            sh 'sonar-scanner -Dsonar.token=$SONAR_TOKEN'
+            sh '''
+              cd frontend
+              sonar-scanner \
+                -Dproject.settings=../sonar.frontend.properties \
+                -Dsonar.token=$SONAR_TOKEN \
+                -Dsonar.host.url=$SONAR_HOST_URL \
+                -Dsonar.nodejs.executable="$(command -v node)"
+            '''
+            sh '''
+              cd backend
+              sonar-scanner \
+                -Dproject.settings=../sonar.backend.properties \
+                -Dsonar.token=$SONAR_TOKEN \
+                -Dsonar.host.url=$SONAR_HOST_URL \
+                -Dsonar.nodejs.executable="$(command -v node)"
+            '''
           }
         }
       }
@@ -50,10 +81,56 @@ pipeline {
     stage('Quality Gate') {
       steps { timeout(time: 15, unit: 'MINUTES') { waitForQualityGate abortPipeline: true } }
     }
-    stage('Filesystem and Image Scan') {
+    stage('Security Scan Preparation') {
       steps {
-        sh 'mkdir -p scan-results'
-        sh 'trivy fs --timeout 15m --db-repository ghcr.io/aquasecurity/trivy-db:2 --severity HIGH,CRITICAL --exit-code 1 --format json -o scan-results/fs.json .'
+        sh '''
+          set -eu
+          mkdir -p scan-results
+
+          available_kb=$(df -Pk "$PWD" | awk 'NR == 2 { print $4 }')
+          echo "Workspace available: ${available_kb} KB"
+
+          # Remove only Docker build cache and dangling images. Never prune containers or volumes.
+          docker builder prune -af --filter until=24h >/dev/null || true
+          docker image prune -f >/dev/null || true
+
+          check_disk() {
+            path="$1"
+            available_kb=$(df -Pk "$path" | awk 'NR == 2 { print $4 }')
+            echo "$(df -h "$path" | awk 'NR == 2 { print $1 " available=" $4 }')"
+            [ "$available_kb" -ge 2097152 ]
+          }
+
+          if ! check_disk "$PWD"; then
+            echo "Less than 2 GiB remains on the Jenkins filesystem after safe cleanup." >&2
+            exit 1
+          fi
+
+          docker_root=$(docker info --format '{{.DockerRootDir}}')
+          if [ -n "$docker_root" ] && [ "$docker_root" != "/" ] && ! check_disk "$docker_root"; then
+            echo "Less than 2 GiB remains on Docker's storage filesystem." >&2
+            exit 1
+          fi
+
+          trivy_cache_dir="${JENKINS_HOME:-/var/lib/jenkins}/.cache/trivy"
+          mkdir -p "$trivy_cache_dir"
+          find "$trivy_cache_dir" -type f \( -name '*.tmp' -o -name '*.part' \) -delete
+
+          du -sh "$trivy_cache_dir" 2>/dev/null || true
+          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy image --download-db-only \
+            --timeout 15m --db-repository "$TRIVY_DB_REPOSITORY"
+        '''
+      }
+    }
+    stage('Filesystem Scan') {
+      steps {
+        sh '''
+          set -eu
+          trivy_cache_dir="${JENKINS_HOME:-/var/lib/jenkins}/.cache/trivy"
+          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy fs \
+            --skip-db-update --timeout 15m --severity HIGH,CRITICAL --exit-code 1 \
+            --format json -o scan-results/fs.json .
+        '''
       }
     }
     stage('Docker Build') {
@@ -64,8 +141,16 @@ pipeline {
     }
     stage('Trivy Image Scan') {
       steps {
-        sh 'trivy image --timeout 15m --db-repository ghcr.io/aquasecurity/trivy-db:2 --severity HIGH,CRITICAL --exit-code 1 --format json -o scan-results/backend.json blogapp-backend:${IMAGE_TAG}'
-        sh 'trivy image --timeout 15m --db-repository ghcr.io/aquasecurity/trivy-db:2 --severity HIGH,CRITICAL --exit-code 1 --format json -o scan-results/frontend.json blogapp-frontend:${IMAGE_TAG}'
+        sh '''
+          set -eu
+          trivy_cache_dir="${JENKINS_HOME:-/var/lib/jenkins}/.cache/trivy"
+          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy image \
+            --skip-db-update --timeout 15m --severity HIGH,CRITICAL --exit-code 1 \
+            --format json -o scan-results/backend.json "blogapp-backend:${IMAGE_TAG}"
+          TRIVY_CACHE_DIR="$trivy_cache_dir" trivy image \
+            --skip-db-update --timeout 15m --severity HIGH,CRITICAL --exit-code 1 \
+            --format json -o scan-results/frontend.json "blogapp-frontend:${IMAGE_TAG}"
+        '''
       }
     }
     stage('Registry Authentication') {
@@ -123,6 +208,9 @@ pipeline {
     }
   }
   post {
-    always { archiveArtifacts artifacts: 'scan-results/**/*', allowEmptyArchive: true }
+    always {
+      archiveArtifacts artifacts: 'scan-results/**/*', allowEmptyArchive: true
+      deleteDir()
+    }
   }
 }

@@ -18,6 +18,7 @@ spec:
       labels:
         app: frontend
     spec:
+      serviceAccountName: frontend
       securityContext:
         runAsNonRoot: true
         runAsUser: 101

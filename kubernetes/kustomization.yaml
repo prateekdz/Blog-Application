@@ -3,7 +3,9 @@ kind: Kustomization
 resources:
   - base/namespace.yaml
   - base/storageclass.yaml
-  - mysql/secret.yaml
+  - base/serviceaccounts.yaml
+  - base/rbac.yaml
+  - base/networkpolicy.yaml
   - mysql/configmap.yaml
   - mysql/service.yaml
   - mysql/statefulset.yaml

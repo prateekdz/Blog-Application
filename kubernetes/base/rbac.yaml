@@ -1,0 +1,53 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: application-workloads
+  namespace: blogapp
+rules: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: application-workloads
+  namespace: blogapp
+subjects:
+  - kind: ServiceAccount
+    name: backend
+    namespace: blogapp
+  - kind: ServiceAccount
+    name: frontend
+    namespace: blogapp
+  - kind: ServiceAccount
+    name: mysql
+    namespace: blogapp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: application-workloads
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cicd-deployer
+  namespace: blogapp
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cicd-deployer
+  namespace: blogapp
+subjects:
+  - kind: ServiceAccount
+    name: cicd-deployer
+    namespace: blogapp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cicd-deployer
