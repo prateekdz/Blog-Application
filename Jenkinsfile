@@ -32,11 +32,13 @@ pipeline {
         sh '''
           set -eu
           node --version
-          node_major=$(node -p "process.versions.node.split('.')[0]")
-          [ "$node_major" -ge 20 ] || {
-            echo "Node.js 20 or newer is required for this frontend toolchain and Sonar analysis" >&2
+          node_version=$(node -p "process.versions.node")
+          node_major=$(printf '%s' "$node_version" | cut -d. -f1)
+          node_minor=$(printf '%s' "$node_version" | cut -d. -f2)
+          if [ "$node_major" -lt 22 ] || { [ "$node_major" -eq 22 ] && [ "$node_minor" -lt 12 ]; }; then
+            echo "Node.js 22.12+ is required by the frontend test toolchain (installed: $node_version)" >&2
             exit 1
-          }
+          fi
           npm --version
           docker version
           trivy --version

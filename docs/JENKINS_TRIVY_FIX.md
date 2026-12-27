@@ -8,7 +8,7 @@ The pipeline previously invoked database update behavior for scans and did not v
 
 ## Jenkinsfile changes
 
-- Added Node.js 20+ validation.
+- Added Node.js 22.12+ validation.
 - Added explicit `sonar.nodejs.executable` values for frontend/backend SonarScanner runs.
 - Added a security preparation stage.
 - Uses the shared `${JENKINS_HOME}/.cache/trivy` cache (or `/var/lib/jenkins/.cache/trivy` fallback).
@@ -33,7 +33,7 @@ If Jenkins reports `sonarqube-token` not found, the credential ID/configuration 
 
 ## SonarQube Node.js warning
 
-The pipeline now requires Node.js 20+ and passes `sonar.nodejs.executable="$(command -v node)"` to SonarScanner. Configure the Jenkins agent with a supported Node.js 20+ tool and ensure `node` resolves from `PATH`.
+The pipeline now requires Node.js 22.12+ and passes `sonar.nodejs.executable="$(command -v node)"` to SonarScanner. Configure the Jenkins agent with Node.js 22.12 or newer (Node 24 is also allowed by the test stack) and ensure `node` resolves from `PATH`.
 
 ## Docker cleanup
 
@@ -80,7 +80,7 @@ Do not claim this AWS-side action was completed unless the volume, filesystem, J
 ## Remaining Jenkins/EC2 actions
 
 - Run Declarative Linter or a Jenkins test build.
-- Confirm Jenkins agent Node.js 20+.
+- Confirm Jenkins agent Node.js 22.12+.
 - Confirm Jenkins credential ID `sonarqube-token`.
 - Confirm SonarQube server name `sonarqube-server`.
 - Confirm Jenkins has enough disk on workspace, Jenkins home, and Docker root.
