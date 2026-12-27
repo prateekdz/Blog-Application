@@ -1,4 +1,4 @@
-# Blog Application
+# Production Blog Application on Amazon EKS
 
 A three-tier blog application with React/Vite frontend, Node.js/Express backend, and MySQL.
 
