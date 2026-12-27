@@ -1,4 +1,4 @@
-# Project-04: Production Blog Application on Amazon EKS
+# Production Blog Application on Amazon EKS
 
 A three-tier blog application running on Amazon EKS. Jenkins/SonarQube pipeline assets are included; execution against external CI services remains pending.
 
