@@ -10,5 +10,4 @@ data:
   DB_PORT: "3306"
   DB_NAME: blogdb
   DB_USER: bloguser
-  CORS_ORIGIN: "*"
-  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+  CORS_ORIGIN: "false"

@@ -1,269 +1,204 @@
-# Production Blog Application on Amazon EKS
+# Blog Application on Amazon EKS
 
-A three-tier blog application with React/Vite frontend, Node.js/Express backend, and MySQL.
+A three-tier blog application and infrastructure project built with React,
+Node.js, and MySQL. It includes local Docker Compose development, Kubernetes
+and Terraform configuration for Amazon EKS, and supporting security and
+monitoring documentation.
 
-## Project overview
-
-The repository contains local Docker Compose configuration, Kubernetes manifests, Terraform infrastructure code, Jenkins CI/CD configuration, SonarQube configuration, Trivy scanning assets, and monitoring configuration.
+> **Deployment status:** This repository contains deployment configuration, but
+> this README does not claim a currently verified public application URL.
+> Verify the target AWS account, cluster access, ingress, and application
+> health before presenting a live deployment.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  U[User] --> I[Ingress / ALB]
-  I --> F[Frontend nginx]
-  F --> B[Backend API]
-  B --> M[(MySQL StatefulSet)]
-  P[Prometheus] --> G[Grafana]
-  P --> B
+    U[Browser] --> I[Ingress / ALB]
+    I --> F[React app served by static server]
+    F -->|/api| B[Express API]
+    B --> D[(MySQL)]
+    P[Prometheus] -->|/metrics| B
+    G[Grafana] --> P
 ```
 
-The repository's Nginx configuration proxies `/api/` to the backend service.
+The frontend is served by a lightweight Node.js static server that
+proxies `/api/` requests to the backend. For local development, Docker Compose
+starts MySQL, the API, and the frontend. The Kubernetes manifests describe
+frontend and backend Deployments, a MySQL StatefulSet, Services, persistent
+storage, and supporting network/RBAC resources.
 
-## Technologies
+## Technology
 
-- React 18 and Vite
-- Node.js, Express, and mysql2
-- MySQL 8.4
-- Docker and Docker Compose
-- Kubernetes and Amazon EKS
-- Amazon ECR
-- Terraform
-- Jenkins
-- SonarQube
-- Trivy
-- Prometheus and Grafana
-- Nexus Repository (optional/local demonstration)
+- **Frontend:** React 18, Vite, React Router
+- **Backend:** Node.js, Express, MySQL driver, JWT authentication
+- **Database:** MySQL 8.4
+- **Containers:** Docker, Docker Compose, multi-stage images, non-root runtime
+- **Platform:** Kubernetes, Amazon EKS, Amazon ECR, Terraform
+- **Observability:** Prometheus metrics, Grafana dashboards, container logs
+- **Security tooling:** Trivy scan assets and project guidance
 
-## Prerequisites
+## Repository layout
 
-- Git
-- Docker Desktop
-- Node.js and npm
-- AWS CLI and credentials
-- kubectl
-- Terraform
-- Jenkins agent tools: Git, Node.js, Docker, AWS CLI, kubectl, Trivy, and SonarScanner
-- An AWS account and access to EKS/ECR
+```text
+backend/                 Express API and tests
+database/                MySQL initialization SQL
+docs/                    Architecture, setup, security, and operations guides
+execution-screenshots/   Project evidence images
+frontend/                React application and tests
+kubernetes/              Kustomize resources for the application
+scripts/                 Local Compose, EKS, monitoring, and evidence helpers
+terraform/               AWS infrastructure configuration
+docker-compose.yml       Local three-service environment
+```
 
-## Local application setup
+## Run locally
 
-Create the root `.env` from `.env.example` and replace placeholders. Do not commit `.env`.
+### Prerequisites
+
+- Node.js 22.12 or later and npm
+- Docker with the Docker Compose plugin
+
+### Start the application
+
+Create the local Compose environment file and replace all placeholder values:
 
 ```powershell
 Copy-Item .env.example .env
+```
+
+The template requires `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, and `JWT_SECRET`.
+Use unique, randomly generated values. Keep `.env` out of version control.
+
+Validate and start the services:
+
+```powershell
 docker compose config --quiet
 docker compose up -d --build
-```
-
-Frontend: `http://localhost:3000`
-
-Backend: `http://localhost:5000`
-
-## Docker implementation
-
-Dockerfiles are in `frontend/` and `backend/`. Docker Compose defines MySQL, backend, and frontend services.
-
-```powershell
-docker compose build
 docker compose ps
-docker compose logs backend
 ```
 
-Production containers should remain non-root where supported. Run image security scans in Jenkins or locally; vulnerable findings must be remediated or explicitly risk-accepted.
+| Service | Local address |
+|---|---|
+| Frontend | <http://localhost:3000> |
+| Backend health | <http://localhost:5000/healthz> |
+| Backend readiness | <http://localhost:5000/readyz> |
+| Backend metrics | <http://localhost:5000/metrics> |
+| Posts API | <http://localhost:3000/api/posts> |
 
-## AWS EKS infrastructure
+Readiness depends on MySQL being available. The Compose database uses a named
+volume, so its data remains after containers stop. `docker compose down -v`
+removes that volume and deletes the local database data; use it only when a
+full reset is intended.
 
-The Terraform configuration is in `terraform/`. The Kubernetes manifests are under `kubernetes/`.
-
-The cluster name is not consistently represented in historical scripts and documentation. Before deployment or Jenkins configuration, verify the intended cluster:
-
-```powershell
-aws eks list-clusters --region ap-south-1
-aws eks describe-cluster --name blogapp-eks --region ap-south-1
-aws eks describe-cluster --name blogapp-eks-cluster --region ap-south-1
-```
-
-Set Jenkins `CLUSTER_NAME` and kubeconfig commands to the cluster that actually exists.
-
-## Database configuration
-
-MySQL is deployed by the StatefulSet and initialized from `database/init.sql` only on first data-directory initialization. The persistent volume claim must remain Bound. Database and JWT secrets must not be committed.
-
-For production credentials, use AWS Secrets Manager with External Secrets Operator or another approved Kubernetes secret integration.
-
-## Kubernetes deployment
-
-```powershell
-kubectl apply -f kubernetes/base/namespace.yaml
-kubectl apply -k kubernetes
-kubectl get all,pvc,hpa -n blogapp
-```
-
-Verify workloads and rollouts:
-
-```powershell
-kubectl rollout status statefulset/mysql -n blogapp --timeout=300s
-kubectl rollout status deployment/backend -n blogapp --timeout=300s
-kubectl rollout status deployment/frontend -n blogapp --timeout=300s
-```
-
-The repository also contains HPA, RBAC, and NetworkPolicy manifests. Their enforcement depends on cluster components and CNI support.
-
-## Jenkins pipeline
-
-[Jenkinsfile](Jenkinsfile) is stored in the repository root and should be configured as Pipeline from SCM.
-
-Required Jenkins configuration:
-
-- GitHub repository and `*/main`
-- Script path `Jenkinsfile`
-- Jenkins tools and binaries on `PATH`
-- SonarQube server `sonarqube-server`
-- Jenkins Secret text credential `sonarqube-token`
-- AWS access for Jenkins agent
-- EKS access entry or equivalent Kubernetes authorization
-- Namespace-scoped deployment permissions, not unrestricted cluster-admin
-
-The Jenkins pipeline uses immutable BUILD_NUMBER/GIT_COMMIT-derived tags. Replace or configure the account/region/cluster values for the target environment.
-
-## SonarQube Quality Gate
-
-SonarQube configuration is in `sonar-project.properties`. Generate and store tokens in Jenkins credentials, never in Git.
-
-The Jenkins Quality Gate stage must remain enabled. A failed gate must block the pipeline.
-
-## Trivy security scanning
-
-Run:
-
-```powershell
-trivy image --severity HIGH,CRITICAL blogapp-backend:local
-trivy image --severity HIGH,CRITICAL blogapp-frontend:local
-```
-
-Reports should be retained only after sensitive information is removed. Security gates must not be disabled to force pipeline success.
-
-## ECR and optional Nexus
-
-ECR is the Kubernetes production image source. Nexus is optional and should not be confused with ECR. If used, it can demonstrate approved npm/build artifacts.
-
-## Prometheus and Grafana
-
-The backend exposes `/metrics`. Prometheus/Grafana should be used to collect and visualize Kubernetes/application metrics.
-
-Access Grafana locally only as appropriate:
-
-```powershell
-kubectl port-forward -n monitoring service/monitoring-grafana 3010:80
-```
-
-Open `http://localhost:3010`.
-
-## Logging
-
-Basic pod logs:
-
-```powershell
-kubectl logs deployment/backend -n blogapp
-kubectl logs deployment/frontend -n blogapp
-kubectl logs statefulset/mysql -n blogapp
-kubectl get events -n blogapp --sort-by=.lastTimestamp
-```
-
-Centralized logging can use Fluent Bit/CloudWatch Logs or an OpenSearch stack.
-
-## Security
-
-- Least-privilege AWS IAM
-- Namespace-scoped RBAC
-- NetworkPolicies
-- Secret integration
-- Non-root workloads where supported
-- Internal MySQL service
-- Trivy and SonarQube gates
-
-## Deployment verification
-
-Recommended checks:
-
-```powershell
-kubectl get nodes
-kubectl get all,pvc,hpa -n blogapp
-kubectl get ingress -n blogapp
-kubectl top nodes
-kubectl top pods -n blogapp
-```
-
-Application URL: document only after a verified live public endpoint exists.
-
-## Execution screenshots
-
-Store genuine, step-specific evidence under `execution-screenshots/`. Do not claim success for an unchecked step.
-
-## Cleanup
-
-Stop/remove local resources when no longer needed:
+To stop the local services without removing database data:
 
 ```powershell
 docker compose down
-docker compose down -v
-docker stop nexus sonarqube
-docker rm nexus sonarqube
 ```
 
-AWS cleanup must be reviewed carefully for retained Terraform state and shared dependencies:
+## Run checks
+
+Install dependencies and check the frontend:
 
 ```powershell
-terraform -chdir=terraform destroy -var-file=terraform.tfvars.example
+npm --prefix frontend ci
+npm --prefix frontend run lint
+npm --prefix frontend test
+npm --prefix frontend run build
 ```
 
-Also remove EKS/ECR/ALB/EBS/NAT/EIP resources if they are no longer required, and verify AWS billing resources before deletion.
+Install dependencies and check the backend:
 
-## Completion checklist
+```powershell
+npm --prefix backend ci
+npm --prefix backend run lint
+npm --prefix backend run test:ci
+```
 
-Mark an item complete only after the check has succeeded:
+Validate the Compose configuration and render the Kubernetes resources without
+applying them:
 
-### Application and Docker
+```powershell
+docker compose config --quiet
+kubectl kustomize kubernetes/
+```
 
-- [ ] Frontend and backend run successfully
-- [ ] Database operations work
-- [ ] Both Docker images build successfully
-- [ ] Production containers run non-root where supported
-- [ ] Docker Compose works
+Terraform formatting and local validation:
 
-### AWS and Kubernetes
+```powershell
+terraform -chdir=terraform fmt -check -recursive
+terraform -chdir=terraform validate
+```
 
-- [ ] EKS cluster is running
-- [ ] ECR repositories contain versioned images
-- [ ] MySQL StatefulSet is healthy
-- [ ] EBS persistent volume is Bound
-- [ ] Frontend and backend deployments are healthy
-- [ ] Ingress provides external access
-- [ ] Readiness/liveness probes work
-- [ ] Rolling updates work
-- [ ] HPA works with Metrics Server
+Terraform validation may require initialized providers. Review the plan and
+target environment before any infrastructure operation.
 
-### CI/CD and security
+## AWS and Kubernetes
 
-- [ ] Jenkins triggers from GitHub
-- [ ] Application tests pass
-- [ ] SonarQube analysis succeeds
-- [ ] Quality Gate blocks failed builds
-- [ ] Trivy scans both images
-- [ ] Images are pushed to ECR
-- [ ] Jenkins deploys to EKS
+Terraform configuration is under `terraform/`; Kubernetes resources are
+assembled by `kubernetes/kustomization.yaml`. Deployment depends on valid AWS
+credentials, EKS authorization, suitable ECR images, and environment-specific
+secrets.
 
-### Monitoring and submission
+Start with these read-only checks:
 
-- [ ] Prometheus collects metrics
-- [ ] Grafana dashboards work
-- [ ] Application logs are accessible
-- [ ] Database persistence test passes
-- [ ] README complete
-- [ ] Execution screenshots organized
-- [ ] Application URL documented
+```powershell
+aws sts get-caller-identity
+aws eks list-clusters --region <region>
+kubectl kustomize kubernetes/
+```
 
-## AWS cost management
+Do not run `terraform apply`, `terraform destroy`, or apply Kubernetes
+resources until the account, region, cluster, reviewed plan, and cost impact
+are confirmed. See [Kubernetes deployment](docs/KUBERNETES_DEPLOYMENT.md) and
+[EKS infrastructure](docs/EKS_INFRASTRUCTURE.md) for environment-specific
+guidance.
 
-EKS, EC2 nodes, ALB, EBS, NAT Gateway, public IPv4 addresses, and related resources can incur charges. Capture required evidence, then review and clean up resources.
+The Ingress manifest is a template and does not by itself provide validated
+HTTPS. Configure and verify a domain and TLS certificate before exposing a
+public endpoint. Do not place database credentials, JWT secrets, cloud
+credentials, Terraform state, or plans in source control.
+
+## CI/CD and security status
+
+The repository includes Jenkins and SonarQube implementation guides, but the
+current checkout does not contain a root `Jenkinsfile` or the frontend/backend
+SonarQube property files. Treat the pipeline as **not runnable from this
+checkout** until those configuration files are restored and validated.
+
+Trivy reports and guidance are present, but scan results are time-sensitive.
+Run a fresh scan against the exact image being considered for deployment and
+review findings before release. Do not disable security gates to force a
+successful build.
+
+## Monitoring and logging
+
+The backend exposes Prometheus metrics at `/metrics`. Kubernetes workloads
+write logs to standard output and error, which can be inspected with
+`kubectl logs` when authorized cluster access is available. EKS control-plane
+logging is distinct from application log shipping; do not claim centralized
+application logging until a log collector and destination have been verified.
+
+See the [Kubernetes deployment guide](docs/KUBERNETES_DEPLOYMENT.md) for the
+monitoring setup and the operational guides under [`docs/`](docs/).
+
+## Project evidence
+
+Evidence screenshots are organized under
+[`execution-screenshots/`](execution-screenshots/). The
+[evidence index](docs/EVIDENCE_INDEX.md) describes capture scope, known gaps,
+and verification limits. Screenshots are historical evidence and should not
+be treated as proof of current service health.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Application testing](docs/APPLICATION_TESTING.md)
+- [Database implementation](docs/DATABASE_IMPLEMENTATION.md)
+- [Docker implementation](docs/DOCKER_IMPLEMENTATION.md)
+- [Jenkins CI/CD guidance](docs/JENKINS_CICD.md)
+- [Kubernetes deployment](docs/KUBERNETES_DEPLOYMENT.md)
+- [Security review](docs/SECURITY_AUDIT.md)
+- [Trivy scanning](docs/TRIVY_SECURITY_SCANNING.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)

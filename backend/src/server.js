@@ -13,6 +13,13 @@ const postRoutes = require('./routes/posts');
 const app = express();
 const PORT = process.env.PORT || 5000;
 app.set('trust proxy', 1);
+const corsOrigin = process.env.CORS_ORIGIN;
+const corsOptions =
+  !corsOrigin || corsOrigin.toLowerCase() === 'false'
+    ? { origin: false }
+    : corsOrigin === '*'
+      ? { origin: true }
+      : { origin: corsOrigin.split(',').map((origin) => origin.trim()).filter(Boolean) };
 
 // --- Prometheus metrics ---
 const register = new client.Registry();
@@ -34,7 +41,7 @@ app.use((req, res, next) => {
 
 // --- Middleware ---
 app.use(helmet());
-app.use(cors({ origin: process.env.CORS_ORIGIN || false }));
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('combined'));
 app.use(
@@ -54,8 +61,8 @@ app.get('/readyz', async (_req, res) => {
   try {
     await checkDbConnection();
     res.status(200).json({ status: 'ready' });
-  } catch (err) {
-    res.status(503).json({ status: 'not-ready', error: err.message });
+  } catch {
+    res.status(503).json({ status: 'not-ready' });
   }
 });
 

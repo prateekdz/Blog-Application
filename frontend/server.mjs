@@ -46,6 +46,12 @@ async function serveStatic(req, res) {
     return;
   }
 
+  const securityHeaders = {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  };
+
   const pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname);
   const candidate = path.resolve(root, `.${pathname}`);
   if (candidate !== root && !candidate.startsWith(`${root}${path.sep}`)) {
@@ -55,12 +61,20 @@ async function serveStatic(req, res) {
 
   try {
     const file = await readFile(candidate);
-    res.writeHead(200, { 'Content-Type': mimeTypes[path.extname(candidate)] || 'application/octet-stream' });
+    const ext = path.extname(candidate);
+    const cacheHeaders = ['.js', '.css', '.svg', '.woff2', '.woff'].includes(ext)
+      ? { 'Cache-Control': 'public, max-age=2592000, immutable' }
+      : {};
+    res.writeHead(200, {
+      'Content-Type': mimeTypes[ext] || 'application/octet-stream',
+      ...securityHeaders,
+      ...cacheHeaders,
+    });
     res.end(file);
   } catch {
     try {
       const file = await readFile(path.join(root, 'index.html'));
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...securityHeaders });
       res.end(file);
     } catch {
       res.writeHead(404).end('Not found');

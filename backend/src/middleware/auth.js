@@ -18,17 +18,4 @@ function authenticate(req, res, next) {
   }
 }
 
-function optionalAuth(req, _res, next) {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-  if (token) {
-    try {
-      req.user = jwt.verify(token, JWT_SECRET);
-    } catch (_err) {
-      // ignore invalid token for optional routes
-    }
-  }
-  next();
-}
-
-module.exports = { authenticate, optionalAuth, JWT_SECRET };
+module.exports = { authenticate, JWT_SECRET };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import ReadingSpine from '../components/ReadingSpine';
 import { api } from '../api/client';
@@ -12,12 +12,13 @@ export default function PostDetail() {
   const [comment, setComment] = useState('');
   const [posting, setPosting] = useState(false);
 
-  const load = () => api.getPost(slug).then(setPost).catch((err) => setError(err.message));
+  const load = useCallback(() => {
+    api.getPost(slug).then(setPost).catch((err) => setError(err.message));
+  }, [slug]);
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug]);
+  }, [load]);
 
   const submitComment = async (e) => {
     e.preventDefault();

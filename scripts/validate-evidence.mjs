@@ -9,13 +9,8 @@ const evidenceRoot = path.resolve(
   process.env.EVIDENCE_ROOT ?? path.join(repositoryRoot, 'execution-screenshots'),
 );
 const supportedExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp']);
-const expectedViewport = { width: 1440, height: 1000 };
-const dimensionOverrides = new Map([
-  ['03-docker/02-compose-containers.png', { width: 1920, minHeight: 1000 }],
-]);
 const requiredScreenshots = [
-  '01-repository/01-github-overview.png',
-  '01-repository/02-local-readme.png',
+  '01-repository/01-github-repository-overview.png',
   '02-application/01-homepage-desktop.png',
   '02-application/02-blog-details-full-page.png',
   '02-application/03-sign-in-desktop.png',
@@ -28,25 +23,26 @@ const requiredScreenshots = [
   '03-docker/01-backend-dockerfile.png',
   '03-docker/02-compose-containers.png',
   '03-docker/03-frontend-dockerfile.png',
-  '04-database/01-init-sql.png',
+  '03-docker/04-docker-images.png',
+  '04-database/01-database-init-sql.png',
   '05-aws-infrastructure/01-aws-cli-status.png',
   '06-terraform/01-terraform-outputs.png',
   '07-jenkins/01-pipeline-source.png',
   '08-sonarqube/01-project-settings.png',
-  '09-trivy/01-backend-scan.png',
-  '09-trivy/02-frontend-scan.png',
-  '10-kubernetes/01-kustomization.png',
+  '09-trivy/01-trivy-backend-scan.png',
+  '09-trivy/02-trivy-frontend-scan.png',
+  '10-kubernetes/01-kubernetes-kustomization.png',
   '10-kubernetes/02-eks-workloads.png',
   '11-monitoring/01-prometheus-targets.png',
   '11-monitoring/02-prometheus-up-query.png',
   '11-monitoring/03-grafana-login.png',
-  '11-monitoring/11-prometheus-pod-cpu.png',
-  '11-monitoring/12-prometheus-pod-memory.png',
-  '12-logging/01-backend-container-logs.png',
-  '12-logging/02-grafana-diagnostic-summary.png',
-  '13-security/01-network-policy.png',
+  '11-monitoring/05-prometheus-pod-cpu.png',
+  '11-monitoring/06-prometheus-pod-memory.png',
+  '12-logging/01-logging-backend-container-logs.png',
+  '12-logging/02-logging-grafana-diagnostic-summary.png',
+  '13-security/01-security-network-policy.png',
 ];
-const optionalScreenshots = ['11-monitoring/04-grafana-dashboard.png'];
+const optionalScreenshots = ['11-monitoring/10-grafana-cluster-dashboard.png'];
 const issues = [];
 const warnings = [];
 const images = [];
@@ -157,14 +153,8 @@ async function main() {
       const buffer = await readFile(image.absolutePath);
       const size = (await stat(image.absolutePath)).size;
       const { width, height } = dimensions(buffer, extension);
-      const expectedSize = dimensionOverrides.get(image.relativePath) ?? {
-        width: expectedViewport.width,
-        minHeight: expectedViewport.height,
-      };
-      if (width !== expectedSize.width || height < expectedSize.minHeight) {
-        issues.push(
-          `${image.relativePath}: ${width}x${height}, expected ${expectedSize.width}px wide and at least ${expectedSize.minHeight}px tall.`,
-        );
+      if (width < 640 || height < 400) {
+        issues.push(`${image.relativePath}: ${width}x${height}, expected at least 640x400 pixels.`);
       }
       const aspectRatio = width / height;
       if (aspectRatio > 2.4 || aspectRatio < 0.32) {

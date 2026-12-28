@@ -15,14 +15,12 @@ build/
 *.plan
 tfplan
 terraform/terraform.tfvars
-*.tfvars
-!*.tfvars.example
 .grafana-admin-password
 *.pem
 *.key
 credentials*
 aws-secret*
-**/*secret*.yaml
+kubernetes/*secret*.yaml
 !kubernetes/secrets.example.yaml
 coverage/
 **/coverage/
@@ -35,5 +33,3 @@ Thumbs.db
 *-trivy-report.json
 *-trivy.json
 iam_policy.json
-execution-screenshots/
-docs/EVIDENCE_INDEX.md

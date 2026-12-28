@@ -5,27 +5,33 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const stored = localStorage.getItem('marginal_user');
-    return stored ? JSON.parse(stored) : null;
+    try {
+      const stored = localStorage.getItem('marginal_user');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      localStorage.removeItem('marginal_user');
+      localStorage.removeItem('marginal_token');
+      return null;
+    }
   });
 
-  const persist = (token, userObj) => {
+  const persist = useCallback((token, userObj) => {
     localStorage.setItem('marginal_token', token);
     localStorage.setItem('marginal_user', JSON.stringify(userObj));
     setUser(userObj);
-  };
+  }, []);
 
   const login = useCallback(async (email, password) => {
     const { token, user: u } = await api.login({ email, password });
     persist(token, u);
     return u;
-  }, []);
+  }, [persist]);
 
   const register = useCallback(async (name, email, password) => {
     const { token, user: u } = await api.register({ name, email, password });
     persist(token, u);
     return u;
-  }, []);
+  }, [persist]);
 
   const logout = useCallback(() => {
     localStorage.removeItem('marginal_token');

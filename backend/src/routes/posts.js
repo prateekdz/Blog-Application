@@ -1,7 +1,7 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { pool } = require('../config/db');
-const { authenticate, optionalAuth } = require('../middleware/auth');
+const { authenticate } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -47,11 +47,13 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/posts/:slug
-router.get('/:slug', optionalAuth, async (req, res) => {
+router.get('/:slug', async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT p.*, u.name AS author_name FROM posts p
-       JOIN users u ON u.id = p.author_id WHERE p.slug = :slug`,
+      `SELECT p.id, p.title, p.slug, p.body, p.excerpt, p.cover_image, p.tag,
+              p.read_minutes, p.status, p.created_at, p.updated_at,
+              u.name AS author_name
+       FROM posts p JOIN users u ON u.id = p.author_id WHERE p.slug = :slug`,
       { slug: req.params.slug }
     );
     if (rows.length === 0) return res.status(404).json({ error: 'Post not found' });

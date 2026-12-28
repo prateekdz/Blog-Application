@@ -55,10 +55,7 @@ export default function Home() {
               <button
                 key={t}
                 className={`tag-pill ${tag === t ? 'active' : ''}`}
-                onClick={() => {
-                  setLoading(true);
-                  setTag(t);
-                }}
+                onClick={() => setTag(t)}
               >
                 {t}
               </button>

@@ -206,7 +206,7 @@ async function captureGrafanaDashboard(context) {
   if (!username || !password) {
     failures.push({
       label: 'Grafana dashboard',
-      path: '11-monitoring/04-grafana-dashboard.png',
+      path: '11-monitoring/10-grafana-cluster-dashboard.png',
       message: 'Both GRAFANA_USERNAME and GRAFANA_PASSWORD are required.',
     });
     return;
@@ -232,7 +232,7 @@ async function captureGrafanaDashboard(context) {
     });
     await loginPage.close();
 
-    await capture(context, 'Grafana authenticated homepage', '11-monitoring/05-grafana-homepage.png', urls.grafana, {
+    await capture(context, 'Grafana authenticated homepage', '11-monitoring/09-grafana-authenticated-homepage.png', urls.grafana, {
       waitUntil: 'commit',
       ready: async (page) => {
         await page.waitForTimeout(2_000);
@@ -254,19 +254,19 @@ async function captureGrafanaDashboard(context) {
     const dashboardCaptures = [
       {
         title: 'Kubernetes / Compute Resources / Cluster',
-        filename: '11-monitoring/04-grafana-dashboard.png',
+        filename: '11-monitoring/10-grafana-cluster-dashboard.png',
       },
       {
         title: 'Kubernetes / Compute Resources / Nodes Overview',
-        filename: '11-monitoring/06-grafana-node-metrics.png',
+        filename: '11-monitoring/11-grafana-node-metrics.png',
       },
       {
         title: 'Kubernetes / Compute Resources / Namespace (Pods)',
-        filename: '11-monitoring/07-grafana-namespace-pods.png',
+        filename: '11-monitoring/12-grafana-namespace-pods.png',
       },
       {
         title: 'Kubernetes / Compute Resources / Pod',
-        filename: '11-monitoring/08-grafana-pod-dashboard.png',
+        filename: '11-monitoring/13-grafana-pod-dashboard.png',
       },
     ];
 
@@ -292,21 +292,21 @@ async function captureGrafanaDashboard(context) {
     await capture(
       context,
       'Grafana Prometheus data source',
-      '11-monitoring/09-grafana-datasources.png',
+      '11-monitoring/14-grafana-datasources.png',
       `${urls.grafana}/connections/datasources`,
       { waitUntil: 'commit', text: 'Prometheus' },
     );
     await capture(
       context,
       'Grafana alert rules',
-      '11-monitoring/10-grafana-alerts.png',
+      '11-monitoring/15-grafana-alerts.png',
       `${urls.grafana}/alerting/list`,
       { waitUntil: 'commit', text: 'Alert rules' },
     );
   } catch (error) {
     failures.push({
       label: 'Grafana dashboard',
-      path: '11-monitoring/04-grafana-dashboard.png',
+      path: '11-monitoring/10-grafana-cluster-dashboard.png',
       message: error.message,
     });
     console.error(`FAILED Grafana dashboard: ${error.message}`);
@@ -489,13 +489,13 @@ async function main() {
     await capturePrometheusMetric(
       context,
       'Prometheus application pod CPU',
-      '11-monitoring/11-prometheus-pod-cpu.png',
+      '11-monitoring/05-prometheus-pod-cpu.png',
       'sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="blogapp",container!="",container!="POD"}[5m]))',
     );
     await capturePrometheusMetric(
       context,
       'Prometheus application pod memory',
-      '11-monitoring/12-prometheus-pod-memory.png',
+      '11-monitoring/06-prometheus-pod-memory.png',
       'sum by (pod) (container_memory_working_set_bytes{namespace="blogapp",container!="",container!="POD"})',
     );
 

@@ -23,9 +23,18 @@ kubectl port-forward service/frontend 3000:80 -n blogapp
 
 Open `http://127.0.0.1:3000` while the port-forward is running.
 
+## Roll back a deployment
+
+```powershell
+kubectl rollout undo deployment/backend -n blogapp
+kubectl rollout undo deployment/frontend -n blogapp
+kubectl rollout status deployment/backend -n blogapp
+kubectl rollout status deployment/frontend -n blogapp
+```
+
 ## Public HTTPS ingress
 
-The AWS Load Balancer Controller is installed, but the account had no ACM certificate when checked. Do not apply `kubernetes/ingress.yaml` until a domain and a matching validated ACM certificate ARN are available. The manifest is an HTTPS-only template; replace its domain and certificate placeholders first. The resulting internet-facing ALB incurs recurring hourly and traffic charges. Configure DNS to the ALB hostname after it is provisioned.
+The AWS Load Balancer Controller is installed, but the account had no ACM certificate when checked. Do not apply `kubernetes/ingress/ingress.yaml` until a domain and a matching validated ACM certificate ARN are available. The manifest is an HTTP ingress template; configure TLS and validate the domain/certificate before exposing it. The resulting internet-facing ALB incurs recurring hourly and traffic charges. Configure DNS to the ALB hostname after it is provisioned.
 
 The account already has an EKS cluster, two worker nodes, a NAT gateway, and an EBS CSI add-on; these resources continue to incur charges while running.
 
